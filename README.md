@@ -18,6 +18,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Lancement
+
+```bash
+python -m scripts.check_data   # vérifie que Yahoo Finance répond
+./scripts/run.sh               # dashboard sur http://127.0.0.1:8050
+```
+
 ## Vérifications
 
 ```bash
