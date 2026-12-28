@@ -1,7 +1,14 @@
 import pandas as pd
 import pytest
 
-from src.app.dashboard import build_cards, build_figure, build_page, create_app, format_percent
+from src.app.dashboard import (
+    build_cards,
+    build_figure,
+    build_page,
+    build_relative_cards,
+    create_app,
+    format_percent,
+)
 from src.config import NAMES
 from src.data.yahoo import DataError
 
@@ -23,6 +30,16 @@ def test_figure_shows_three_series_from_100(prices):
 def test_cards_show_returns(prices):
     values = [card.children[1].children for card in build_cards(prices)]
     assert values == ["+10,00 %", "-10,00 %", "+5,00 %"]
+
+
+def test_relative_cards_show_gap_with_benchmark(prices):
+    values = [card.children[1].children for card in build_relative_cards(prices)]
+    assert values == ["+5,00 points", "-15,00 points"]
+
+
+def test_page_contains_the_relative_cards(prices):
+    page = build_page(lambda: prices)
+    assert "relative-cards" in [getattr(child, "id", None) for child in page.children]
 
 
 def test_format_percent_uses_a_sign_and_a_comma():
