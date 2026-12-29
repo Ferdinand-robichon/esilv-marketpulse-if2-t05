@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.analytics.performance import base_100, total_return
+from src.analytics.performance import base_100, relative_performance, total_return
 
 
 @pytest.fixture
@@ -42,3 +42,16 @@ def test_empty_prices_raise_an_error(prices):
         total_return(prices.head(0))
     with pytest.raises(ValueError):
         base_100(prices.head(0))
+
+
+# Calcul à la main : Visa 10 - 5 = +5 points, Mastercard -10 - 5 = -15 points
+def test_relative_performance_matches_hand_calculation(prices):
+    result = relative_performance(prices)
+    assert list(result.index) == ["V", "MA"]
+    assert result["V"] == pytest.approx(5)
+    assert result["MA"] == pytest.approx(-15)
+
+
+def test_relative_performance_needs_the_benchmark(prices):
+    with pytest.raises(ValueError, match="indice"):
+        relative_performance(prices.drop(columns="^GSPC"))

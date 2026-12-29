@@ -3,7 +3,7 @@
 import plotly.graph_objects as go
 from dash import Dash, dcc, html
 
-from src.analytics.performance import base_100, total_return
+from src.analytics.performance import base_100, relative_performance, total_return
 from src.config import BENCHMARK, NAMES
 from src.data.yahoo import DataError, load_prices
 
@@ -16,6 +16,10 @@ CARD = {"flex": "1", "minWidth": "180px", "padding": "12px 16px", "border": "1px
 
 def format_percent(value):
     return f"{value:+.2f} %".replace(".", ",")
+
+
+def format_points(value):
+    return f"{value:+.2f} points".replace(".", ",")
 
 
 def build_figure(prices):
@@ -59,6 +63,22 @@ def build_cards(prices):
     ]
 
 
+def build_relative_cards(prices):
+    """Une carte par action avec son écart à l'indice."""
+    gaps = relative_performance(prices)
+    return [
+        html.Div(
+            [
+                html.Div(NAMES[ticker], style={"color": COLORS[ticker], "fontWeight": "bold"}),
+                html.Div(format_points(gaps[ticker]), style={"fontSize": "28px"}),
+                html.Div(f"Écart avec le {NAMES[BENCHMARK]}", style={"color": "#4b5563"}),
+            ],
+            style=CARD,
+        )
+        for ticker in gaps.index
+    ]
+
+
 def build_page(load=load_prices):
     """Contenu de la page, ou un message si les données manquent."""
     title = html.H1("Visa et Mastercard face au S&P 500", style={"padding": "0 16px"})
@@ -80,6 +100,11 @@ def build_page(load=load_prices):
             title,
             html.P(details, id="details", style={"padding": "0 16px"}),
             html.Div(build_cards(prices), id="cards", style=CARDS),
+            html.Div(
+                build_relative_cards(prices),
+                id="relative-cards",
+                style={**CARDS, "marginTop": "16px"},
+            ),
             dcc.Graph(id="chart", figure=build_figure(prices)),
         ],
         style=PAGE,
