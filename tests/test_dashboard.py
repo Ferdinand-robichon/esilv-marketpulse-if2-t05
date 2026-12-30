@@ -8,6 +8,7 @@ from src.app.dashboard import (
     build_relative_cards,
     create_app,
     format_percent,
+    update_period,
 )
 from src.config import NAMES
 from src.data.yahoo import DataError
@@ -61,3 +62,19 @@ def test_app_serves_the_page(prices):
     layout = client.get("/_dash-layout")
     assert layout.status_code == 200
     assert "Mastercard" in layout.get_data(as_text=True)
+
+
+def test_update_period_recalculates_everything():
+    prices = pd.DataFrame(
+        {"V": [100.0, 200.0, 220.0], "MA": [100.0, 400.0, 360.0], "^GSPC": [100.0, 5000.0, 5250.0]},
+        index=pd.to_datetime(["2026-01-05", "2026-06-05", "2026-06-15"]),
+    )
+    stored_prices = prices.to_json(orient="split", date_format="iso")
+    details, cards, relative_cards, figure = update_period(1, stored_prices)
+    assert details.startswith("Du 05/06/2026 au 15/06/2026, 2 jours de bourse.")
+    assert [card.children[1].children for card in cards] == ["+10,00 %", "-10,00 %", "+5,00 %"]
+    assert [card.children[1].children for card in relative_cards] == [
+        "+5,00 points",
+        "-15,00 points",
+    ]
+    assert [trace.y[0] for trace in figure.data] == [100, 100, 100]
