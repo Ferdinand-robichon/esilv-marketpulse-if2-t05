@@ -1,0 +1,58 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à créer, par exemple v1.0.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Vérifier la branche
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::La release se lance seulement depuis main."
+            exit 1
+          fi
+      - name: Vérifier le format de la version
+        run: |
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version invalide. Format attendu : vX.Y.Z, par exemple v1.0.0."
+            exit 1
+          fi
+      - name: Vérifier que le tag n'existe pas
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$VERSION"; then
+            echo "::error::Le tag $VERSION existe déjà. Il n'est ni recréé ni déplacé."
+            exit 1
+          fi
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  tag:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer et pousser le tag annoté
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin "refs/tags/$VERSION"
